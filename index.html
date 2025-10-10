@@ -1,0 +1,1840 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>仓库管理系统</title>
+    <!-- 引入Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- 引入Font Awesome -->
+    <link href="https://cdn.jsdelivr.net/npm/font-awesome@4.7.0/css/font-awesome.min.css" rel="stylesheet">
+    <!-- 引入Chart.js -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.8/dist/chart.umd.min.js"></script>
+    
+    <!-- Tailwind配置 -->
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    colors: {
+                        primary: '#165DFF',
+                        secondary: '#36CFC9',
+                        success: '#52C41A',
+                        warning: '#FAAD14',
+                        danger: '#FF4D4F',
+                        info: '#40A9FF',
+                        dark: '#1F2937',
+                        light: '#F9FAFB'
+                    },
+                    fontFamily: {
+                        inter: ['Inter', 'system-ui', 'sans-serif'],
+                    },
+                }
+            }
+        }
+    </script>
+    
+    <style type="text/tailwindcss">
+        @layer utilities {
+            .content-auto {
+                content-visibility: auto;
+            }
+            .sidebar-item {
+                @apply flex items-center gap-3 px-4 py-3 rounded-lg transition-all duration-200 cursor-pointer;
+            }
+            .sidebar-item.active {
+                @apply bg-primary/10 text-primary font-medium;
+            }
+            .sidebar-item:hover:not(.active) {
+                @apply bg-gray-100;
+            }
+            .btn {
+                @apply px-4 py-2 rounded-lg font-medium transition-all duration-200 flex items-center gap-2;
+            }
+            .btn-primary {
+                @apply bg-primary text-white hover:bg-primary/90;
+            }
+            .btn-secondary {
+                @apply bg-gray-100 text-gray-700 hover:bg-gray-200;
+            }
+            .btn-danger {
+                @apply bg-danger text-white hover:bg-danger/90;
+            }
+            .input-field {
+                @apply w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-primary/50 focus:border-primary outline-none transition-all;
+            }
+            .card {
+                @apply bg-white rounded-xl shadow-sm p-5 transition-all duration-300 hover:shadow-md;
+            }
+        }
+    </style>
+</head>
+<body class="font-inter bg-gray-50 text-gray-800 min-h-screen flex overflow-hidden">
+    <!-- 侧边栏 -->
+    <aside id="sidebar" class="bg-white w-64 shadow-sm h-screen flex flex-col transition-all duration-300 z-20">
+        <div class="p-5 border-b">
+            <h1 class="text-xl font-bold text-primary flex items-center gap-2">
+                <i class="fa fa-warehouse"></i>
+                <span>仓库管理系统</span>
+            </h1>
+        </div>
+        
+        <nav class="flex-1 py-5 px-2 overflow-y-auto">
+            <div class="space-y-1">
+                <p class="px-4 text-xs font-medium text-gray-500 uppercase tracking-wider mb-2">主菜单</p>
+                <a href="#dashboard" class="sidebar-item active" data-target="dashboard-view">
+                    <i class="fa fa-dashboard w-5 text-center"></i>
+                    <span>仪表盘</span>
+                </a>
+                <a href="#items" class="sidebar-item" data-target="items-view">
+                    <i class="fa fa-box w-5 text-center"></i>
+                    <span>物品管理</span>
+                </a>
+                <a href="#categories" class="sidebar-item" data-target="categories-view">
+                    <i class="fa fa-tags w-5 text-center"></i>
+                    <span>类别管理</span>
+                </a>
+                <a href="#locations" class="sidebar-item" data-target="locations-view">
+                    <i class="fa fa-map-marker w-5 text-center"></i>
+                    <span>存放位置</span>
+                </a>
+                <a href="#transactions" class="sidebar-item" data-target="transactions-view">
+                    <i class="fa fa-exchange w-5 text-center"></i>
+                    <span>出入库记录</span>
+                </a>
+            </div>
+            
+            <div class="space-y-1 mt-8">
+                <p class="px-4 text-xs font-medium text-gray-500 uppercase tracking-wider mb-2">系统</p>
+                <a href="#settings" class="sidebar-item" data-target="settings-view">
+                    <i class="fa fa-cog w-5 text-center"></i>
+                    <span>设置</span>
+                </a>
+            </div>
+        </nav>
+        
+        <div class="p-4 border-t">
+            <div class="flex items-center gap-3">
+                <img src="https://picsum.photos/id/1005/40/40" alt="用户头像" class="w-10 h-10 rounded-full object-cover">
+                <div>
+                    <p class="font-medium text-sm">管理员</p>
+                    <p class="text-xs text-gray-500">admin@example.com</p>
+                </div>
+                <button class="ml-auto text-gray-400 hover:text-gray-600">
+                    <i class="fa fa-sign-out"></i>
+                </button>
+            </div>
+        </div>
+    </aside>
+
+    <!-- 主内容区 -->
+    <main class="flex-1 flex flex-col overflow-hidden">
+        <!-- 顶部导航栏 -->
+        <header class="bg-white shadow-sm p-4 flex items-center justify-between z-10">
+            <button id="sidebar-toggle" class="lg:hidden text-gray-500 hover:text-gray-700">
+                <i class="fa fa-bars text-xl"></i>
+            </button>
+            
+            <div class="relative max-w-md w-full mx-4 lg:mx-0">
+                <span class="absolute inset-y-0 left-0 flex items-center pl-3 text-gray-400">
+                    <i class="fa fa-search"></i>
+                </span>
+                <input type="text" placeholder="搜索物品、类别或位置..." 
+                    class="pl-10 pr-4 py-2 w-full rounded-lg border border-gray-300 focus:ring-2 focus:ring-primary/50 focus:border-primary outline-none">
+            </div>
+            
+            <div class="flex items-center gap-4">
+                <button class="relative text-gray-500 hover:text-gray-700">
+                    <i class="fa fa-bell text-xl"></i>
+                    <span class="absolute -top-1 -right-1 bg-danger text-white text-xs w-4 h-4 flex items-center justify-center rounded-full">3</span>
+                </button>
+                <div class="h-6 w-px bg-gray-300"></div>
+                <button class="text-gray-500 hover:text-gray-700">
+                    <i class="fa fa-question-circle text-xl"></i>
+                </button>
+            </div>
+        </header>
+        
+        <!-- 内容区域 -->
+        <div class="flex-1 overflow-y-auto p-4 lg:p-6 bg-gray-50" id="content-area">
+            <!-- 仪表盘视图 -->
+            <div id="dashboard-view" class="content-view">
+                <div class="flex flex-col lg:flex-row justify-between items-start lg:items-center mb-6 gap-4">
+                    <div>
+                        <h2 class="text-[clamp(1.5rem,3vw,2rem)] font-bold">仪表盘</h2>
+                        <p class="text-gray-500">欢迎回来，这是您的仓库概览</p>
+                    </div>
+                    <div class="flex gap-3">
+                        <button class="btn btn-secondary">
+                            <i class="fa fa-download"></i>
+                            <span>导出报告</span>
+                        </button>
+                        <button class="btn btn-primary">
+                            <i class="fa fa-refresh"></i>
+                            <span>刷新数据</span>
+                        </button>
+                    </div>
+                </div>
+                
+                <!-- 统计卡片 -->
+                <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-5 mb-6">
+                    <div class="card">
+                        <div class="flex justify-between items-start">
+                            <div>
+                                <p class="text-gray-500 text-sm">物品总数</p>
+                                <h3 class="text-2xl font-bold mt-1" id="total-items">1,284</h3>
+                                <p class="text-success text-sm mt-2 flex items-center">
+                                    <i class="fa fa-arrow-up mr-1"></i> 12% 较上月
+                                </p>
+                            </div>
+                            <div class="w-12 h-12 rounded-lg bg-primary/10 flex items-center justify-center text-primary">
+                                <i class="fa fa-box text-xl"></i>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <div class="card">
+                        <div class="flex justify-between items-start">
+                            <div>
+                                <p class="text-gray-500 text-sm">库存价值</p>
+                                <h3 class="text-2xl font-bold mt-1">¥284,590</h3>
+                                <p class="text-success text-sm mt-2 flex items-center">
+                                    <i class="fa fa-arrow-up mr-1"></i> 8% 较上月
+                                </p>
+                            </div>
+                            <div class="w-12 h-12 rounded-lg bg-success/10 flex items-center justify-center text-success">
+                                <i class="fa fa-money text-xl"></i>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <div class="card">
+                        <div class="flex justify-between items-start">
+                            <div>
+                                <p class="text-gray-500 text-sm">入库记录</p>
+                                <h3 class="text-2xl font-bold mt-1">352</h3>
+                                <p class="text-danger text-sm mt-2 flex items-center">
+                                    <i class="fa fa-arrow-down mr-1"></i> 5% 较上月
+                                </p>
+                            </div>
+                            <div class="w-12 h-12 rounded-lg bg-info/10 flex items-center justify-center text-info">
+                                <i class="fa fa-sign-in text-xl"></i>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <div class="card">
+                        <div class="flex justify-between items-start">
+                            <div>
+                                <p class="text-gray-500 text-sm">出库记录</p>
+                                <h3 class="text-2xl font-bold mt-1">289</h3>
+                                <p class="text-success text-sm mt-2 flex items-center">
+                                    <i class="fa fa-arrow-up mr-1"></i> 15% 较上月
+                                </p>
+                            </div>
+                            <div class="w-12 h-12 rounded-lg bg-warning/10 flex items-center justify-center text-warning">
+                                <i class="fa fa-sign-out text-xl"></i>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                
+                <!-- 图表和最近活动 -->
+                <div class="grid grid-cols-1 lg:grid-cols-3 gap-6 mb-6">
+                    <div class="card lg:col-span-2">
+                        <div class="flex justify-between items-center mb-4">
+                            <h3 class="font-bold text-lg">库存趋势</h3>
+                            <div class="flex gap-2">
+                                <button class="px-3 py-1 text-sm rounded bg-primary/10 text-primary">月</button>
+                                <button class="px-3 py-1 text-sm rounded text-gray-500 hover:bg-gray-100">季</button>
+                                <button class="px-3 py-1 text-sm rounded text-gray-500 hover:bg-gray-100">年</button>
+                            </div>
+                        </div>
+                        <div class="h-80">
+                            <canvas id="inventory-chart"></canvas>
+                        </div>
+                    </div>
+                    
+                    <div class="card">
+                        <div class="flex justify-between items-center mb-4">
+                            <h3 class="font-bold text-lg">物品分类占比</h3>
+                            <button class="text-gray-400 hover:text-gray-600">
+                                <i class="fa fa-ellipsis-v"></i>
+                            </button>
+                        </div>
+                        <div class="h-80 flex items-center justify-center">
+                            <canvas id="categories-chart"></canvas>
+                        </div>
+                    </div>
+                </div>
+                
+                <!-- 最近出入库记录 -->
+                <div class="card">
+                    <div class="flex justify-between items-center mb-4">
+                        <h3 class="font-bold text-lg">最近出入库记录</h3>
+                        <a href="#transactions" class="text-primary hover:text-primary/80 text-sm font-medium flex items-center gap-1" data-target="transactions-view">
+                            <span>查看全部</span>
+                            <i class="fa fa-arrow-right text-xs"></i>
+                        </a>
+                    </div>
+                    <div class="overflow-x-auto">
+                        <table class="min-w-full divide-y divide-gray-200">
+                            <thead>
+                                <tr>
+                                    <th class="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">物品名称</th>
+                                    <th class="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">类型</th>
+                                    <th class="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">数量</th>
+                                    <th class="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">操作人</th>
+                                    <th class="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">时间</th>
+                                </tr>
+                            </thead>
+                            <tbody class="bg-white divide-y divide-gray-200">
+                                <tr>
+                                    <td class="px-4 py-3 whitespace-nowrap">
+                                        <div class="flex items-center">
+                                            <img src="https://picsum.photos/id/1/32/32" alt="笔记本电脑" class="w-8 h-8 rounded mr-3">
+                                            <div>
+                                                <p class="font-medium">笔记本电脑</p>
+                                                <p class="text-xs text-gray-500">IT设备</p>
+                                            </div>
+                                        </div>
+                                    </td>
+                                    <td class="px-4 py-3 whitespace-nowrap">
+                                        <span class="px-2 py-1 text-xs rounded-full bg-success/10 text-success">入库</span>
+                                    </td>
+                                    <td class="px-4 py-3 whitespace-nowrap">5</td>
+                                    <td class="px-4 py-3 whitespace-nowrap">张三</td>
+                                    <td class="px-4 py-3 whitespace-nowrap text-sm text-gray-500">今天 09:32</td>
+                                </tr>
+                                <tr>
+                                    <td class="px-4 py-3 whitespace-nowrap">
+                                        <div class="flex items-center">
+                                            <img src="https://picsum.photos/id/20/32/32" alt="办公椅" class="w-8 h-8 rounded mr-3">
+                                            <div>
+                                                <p class="font-medium">办公椅</p>
+                                                <p class="text-xs text-gray-500">家具</p>
+                                            </div>
+                                        </div>
+                                    </td>
+                                    <td class="px-4 py-3 whitespace-nowrap">
+                                        <span class="px-2 py-1 text-xs rounded-full bg-danger/10 text-danger">出库</span>
+                                    </td>
+                                    <td class="px-4 py-3 whitespace-nowrap">2</td>
+                                    <td class="px-4 py-3 whitespace-nowrap">李四</td>
+                                    <td class="px-4 py-3 whitespace-nowrap text-sm text-gray-500">昨天 15:47</td>
+                                </tr>
+                                <tr>
+                                    <td class="px-4 py-3 whitespace-nowrap">
+                                        <div class="flex items-center">
+                                            <img src="https://picsum.photos/id/96/32/32" alt="A4纸" class="w-8 h-8 rounded mr-3">
+                                            <div>
+                                                <p class="font-medium">A4纸</p>
+                                                <p class="text-xs text-gray-500">办公用品</p>
+                                            </div>
+                                        </div>
+                                    </td>
+                                    <td class="px-4 py-3 whitespace-nowrap">
+                                        <span class="px-2 py-1 text-xs rounded-full bg-success/10 text-success">入库</span>
+                                    </td>
+                                    <td class="px-4 py-3 whitespace-nowrap">10箱</td>
+                                    <td class="px-4 py-3 whitespace-nowrap">王五</td>
+                                    <td class="px-4 py-3 whitespace-nowrap text-sm text-gray-500">2023-06-12 11:23</td>
+                                </tr>
+                                <tr>
+                                    <td class="px-4 py-3 whitespace-nowrap">
+                                        <div class="flex items-center">
+                                            <img src="https://picsum.photos/id/250/32/32" alt="打印机" class="w-8 h-8 rounded mr-3">
+                                            <div>
+                                                <p class="font-medium">打印机</p>
+                                                <p class="text-xs text-gray-500">IT设备</p>
+                                            </div>
+                                        </div>
+                                    </td>
+                                    <td class="px-4 py-3 whitespace-nowrap">
+                                        <span class="px-2 py-1 text-xs rounded-full bg-danger/10 text-danger">出库</span>
+                                    </td>
+                                    <td class="px-4 py-3 whitespace-nowrap">1</td>
+                                    <td class="px-4 py-3 whitespace-nowrap">赵六</td>
+                                    <td class="px-4 py-3 whitespace-nowrap text-sm text-gray-500">2023-06-11 16:05</td>
+                                </tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+            
+            <!-- 物品管理视图 -->
+            <div id="items-view" class="content-view hidden">
+                <div class="flex flex-col lg:flex-row justify-between items-start lg:items-center mb-6 gap-4">
+                    <div>
+                        <h2 class="text-[clamp(1.5rem,3vw,2rem)] font-bold">物品管理</h2>
+                        <p class="text-gray-500">管理仓库中的所有物品</p>
+                    </div>
+                    <div class="flex flex-wrap gap-3">
+                        <div class="relative">
+                            <select class="input-field pr-10 appearance-none">
+                                <option>所有类别</option>
+                                <option>IT设备</option>
+                                <option>办公用品</option>
+                                <option>家具</option>
+                                <option>其他</option>
+                            </select>
+                            <i class="fa fa-chevron-down absolute right-3 top-1/2 -translate-y-1/2 text-gray-400 pointer-events-none"></i>
+                        </div>
+                        <button class="btn btn-secondary">
+                            <i class="fa fa-filter"></i>
+                            <span>筛选</span>
+                        </button>
+                        <button class="btn btn-primary" id="add-item-btn">
+                            <i class="fa fa-plus"></i>
+                            <span>添加物品</span>
+                        </button>
+                    </div>
+                </div>
+                
+                <!-- 物品列表 -->
+                <div class="card mb-6">
+                    <div class="overflow-x-auto">
+                        <table class="min-w-full divide-y divide-gray-200">
+                            <thead>
+                                <tr>
+                                    <th class="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">物品名称</th>
+                                    <th class="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">类别</th>
+                                    <th class="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">数量</th>
+                                    <th class="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">位置</th>
+                                    <th class="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">单价</th>
+                                    <th class="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">状态</th>
+                                    <th class="px-4 py-3 text-right text-xs font-medium text-gray-500 uppercase tracking-wider">操作</th>
+                                </tr>
+                            </thead>
+                            <tbody class="bg-white divide-y divide-gray-200" id="items-table-body">
+                                <!-- 物品数据将通过JavaScript动态生成 -->
+                            </tbody>
+                        </table>
+                    </div>
+                    
+                    <!-- 分页 -->
+                    <div class="flex items-center justify-between px-4 py-3 sm:px-6 mt-4 border-t">
+                        <div class="hidden sm:flex-1 sm:flex sm:items-center sm:justify-between">
+                            <div>
+                                <p class="text-sm text-gray-700">
+                                    显示第 <span class="font-medium">1</span> 到 <span class="font-medium">10</span> 条，共 <span class="font-medium">128</span> 条记录
+                                </p>
+                            </div>
+                            <div>
+                                <nav class="relative z-0 inline-flex rounded-md shadow-sm -space-x-px" aria-label="Pagination">
+                                    <a href="#" class="relative inline-flex items-center px-2 py-2 rounded-l-md border border-gray-300 bg-white text-sm font-medium text-gray-500 hover:bg-gray-50">
+                                        <span class="sr-only">上一页</span>
+                                        <i class="fa fa-chevron-left text-xs"></i>
+                                    </a>
+                                    <a href="#" aria-current="page" class="z-10 bg-primary text-white relative inline-flex items-center px-4 py-2 border border-primary text-sm font-medium">
+                                        1
+                                    </a>
+                                    <a href="#" class="bg-white border-gray-300 text-gray-500 hover:bg-gray-50 relative inline-flex items-center px-4 py-2 border text-sm font-medium">
+                                        2
+                                    </a>
+                                    <a href="#" class="bg-white border-gray-300 text-gray-500 hover:bg-gray-50 relative inline-flex items-center px-4 py-2 border text-sm font-medium">
+                                        3
+                                    </a>
+                                    <span class="relative inline-flex items-center px-4 py-2 border border-gray-300 bg-white text-sm font-medium text-gray-700">
+                                        ...
+                                    </span>
+                                    <a href="#" class="bg-white border-gray-300 text-gray-500 hover:bg-gray-50 relative inline-flex items-center px-4 py-2 border text-sm font-medium">
+                                        13
+                                    </a>
+                                    <a href="#" class="relative inline-flex items-center px-2 py-2 rounded-r-md border border-gray-300 bg-white text-sm font-medium text-gray-500 hover:bg-gray-50">
+                                        <span class="sr-only">下一页</span>
+                                        <i class="fa fa-chevron-right text-xs"></i>
+                                    </a>
+                                </nav>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            
+            <!-- 类别管理视图 -->
+            <div id="categories-view" class="content-view hidden">
+                <div class="flex flex-col lg:flex-row justify-between items-start lg:items-center mb-6 gap-4">
+                    <div>
+                        <h2 class="text-[clamp(1.5rem,3vw,2rem)] font-bold">类别管理</h2>
+                        <p class="text-gray-500">管理物品的分类</p>
+                    </div>
+                    <button class="btn btn-primary" id="add-category-btn">
+                        <i class="fa fa-plus"></i>
+                        <span>添加类别</span>
+                    </button>
+                </div>
+                
+                <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5" id="categories-grid">
+                    <!-- 类别数据将通过JavaScript动态生成 -->
+                </div>
+            </div>
+            
+            <!-- 存放位置视图 -->
+            <div id="locations-view" class="content-view hidden">
+                <div class="flex flex-col lg:flex-row justify-between items-start lg:items-center mb-6 gap-4">
+                    <div>
+                        <h2 class="text-[clamp(1.5rem,3vw,2rem)] font-bold">存放位置</h2>
+                        <p class="text-gray-500">管理仓库中的存放位置</p>
+                    </div>
+                    <button class="btn btn-primary" id="add-location-btn">
+                        <i class="fa fa-plus"></i>
+                        <span>添加位置</span>
+                    </button>
+                </div>
+                
+                <div class="card mb-6">
+                    <div class="overflow-x-auto">
+                        <table class="min-w-full divide-y divide-gray-200">
+                            <thead>
+                                <tr>
+                                    <th class="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">位置名称</th>
+                                    <th class="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">区域</th>
+                                    <th class="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">物品数量</th>
+                                    <th class="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">状态</th>
+                                    <th class="px-4 py-3 text-right text-xs font-medium text-gray-500 uppercase tracking-wider">操作</th>
+                                </tr>
+                            </thead>
+                            <tbody class="bg-white divide-y divide-gray-200" id="locations-table-body">
+                                <!-- 位置数据将通过JavaScript动态生成 -->
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+            
+            <!-- 出入库记录视图 -->
+            <div id="transactions-view" class="content-view hidden">
+                <div class="flex flex-col lg:flex-row justify-between items-start lg:items-center mb-6 gap-4">
+                    <div>
+                        <h2 class="text-[clamp(1.5rem,3vw,2rem)] font-bold">出入库记录</h2>
+                        <p class="text-gray-500">查看所有物品的出入库历史</p>
+                    </div>
+                    <div class="flex flex-wrap gap-3">
+                        <div class="relative">
+                            <select class="input-field pr-10 appearance-none">
+                                <option>所有类型</option>
+                                <option>入库</option>
+                                <option>出库</option>
+                            </select>
+                            <i class="fa fa-chevron-down absolute right-3 top-1/2 -translate-y-1/2 text-gray-400 pointer-events-none"></i>
+                        </div>
+                        <div class="relative">
+                            <input type="date" class="input-field">
+                        </div>
+                        <button class="btn btn-secondary">
+                            <i class="fa fa-filter"></i>
+                            <span>筛选</span>
+                        </button>
+                        <button class="btn btn-primary" id="new-transaction-btn">
+                            <i class="fa fa-plus"></i>
+                            <span>新增记录</span>
+                        </button>
+                    </div>
+                </div>
+                
+                <div class="card mb-6">
+                    <div class="overflow-x-auto">
+                        <table class="min-w-full divide-y divide-gray-200">
+                            <thead>
+                                <tr>
+                                    <th class="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">物品名称</th>
+                                    <th class="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">类型</th>
+                                    <th class="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">数量</th>
+                                    <th class="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">位置</th>
+                                    <th class="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">操作人</th>
+                                    <th class="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">备注</th>
+                                    <th class="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">时间</th>
+                                    <th class="px-4 py-3 text-right text-xs font-medium text-gray-500 uppercase tracking-wider">操作</th>
+                                </tr>
+                            </thead>
+                            <tbody class="bg-white divide-y divide-gray-200" id="transactions-table-body">
+                                <!-- 交易数据将通过JavaScript动态生成 -->
+                            </tbody>
+                        </table>
+                    </div>
+                    
+                    <!-- 分页 -->
+                    <div class="flex items-center justify-between px-4 py-3 sm:px-6 mt-4 border-t">
+                        <div class="hidden sm:flex-1 sm:flex sm:items-center sm:justify-between">
+                            <div>
+                                <p class="text-sm text-gray-700">
+                                    显示第 <span class="font-medium">1</span> 到 <span class="font-medium">10</span> 条，共 <span class="font-medium">352</span> 条记录
+                                </p>
+                            </div>
+                            <div>
+                                <nav class="relative z-0 inline-flex rounded-md shadow-sm -space-x-px" aria-label="Pagination">
+                                    <a href="#" class="relative inline-flex items-center px-2 py-2 rounded-l-md border border-gray-300 bg-white text-sm font-medium text-gray-500 hover:bg-gray-50">
+                                        <span class="sr-only">上一页</span>
+                                        <i class="fa fa-chevron-left text-xs"></i>
+                                    </a>
+                                    <a href="#" aria-current="page" class="z-10 bg-primary text-white relative inline-flex items-center px-4 py-2 border border-primary text-sm font-medium">
+                                        1
+                                    </a>
+                                    <a href="#" class="bg-white border-gray-300 text-gray-500 hover:bg-gray-50 relative inline-flex items-center px-4 py-2 border text-sm font-medium">
+                                        2
+                                    </a>
+                                    <a href="#" class="bg-white border-gray-300 text-gray-500 hover:bg-gray-50 relative inline-flex items-center px-4 py-2 border text-sm font-medium">
+                                        3
+                                    </a>
+                                    <span class="relative inline-flex items-center px-4 py-2 border border-gray-300 bg-white text-sm font-medium text-gray-700">
+                                        ...
+                                    </span>
+                                    <a href="#" class="bg-white border-gray-300 text-gray-500 hover:bg-gray-50 relative inline-flex items-center px-4 py-2 border text-sm font-medium">
+                                        36
+                                    </a>
+                                    <a href="#" class="relative inline-flex items-center px-2 py-2 rounded-r-md border border-gray-300 bg-white text-sm font-medium text-gray-500 hover:bg-gray-50">
+                                        <span class="sr-only">下一页</span>
+                                        <i class="fa fa-chevron-right text-xs"></i>
+                                    </a>
+                                </nav>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            
+            <!-- 设置视图 -->
+            <div id="settings-view" class="content-view hidden">
+                <div class="mb-6">
+                    <h2 class="text-[clamp(1.5rem,3vw,2rem)] font-bold">系统设置</h2>
+                    <p class="text-gray-500">配置仓库管理系统的各项参数</p>
+                </div>
+                
+                <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+                    <div class="lg:col-span-2 space-y-6">
+                        <div class="card">
+                            <h3 class="font-bold text-lg mb-4">仓库信息</h3>
+                            <form id="warehouse-form" class="space-y-4">
+                                <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                                    <div>
+                                        <label class="block text-sm font-medium text-gray-700 mb-1">仓库名称</label>
+                                        <input type="text" class="input-field" value="主仓库">
+                                    </div>
+                                    <div>
+                                        <label class="block text-sm font-medium text-gray-700 mb-1">联系人</label>
+                                        <input type="text" class="input-field" value="张三">
+                                    </div>
+                                    <div>
+                                        <label class="block text-sm font-medium text-gray-700 mb-1">联系电话</label>
+                                        <input type="tel" class="input-field" value="13800138000">
+                                    </div>
+                                    <div>
+                                        <label class="block text-sm font-medium text-gray-700 mb-1">邮箱</label>
+                                        <input type="email" class="input-field" value="warehouse@example.com">
+                                    </div>
+                                </div>
+                                <div>
+                                    <label class="block text-sm font-medium text-gray-700 mb-1">地址</label>
+                                    <textarea class="input-field h-20" rows="3">北京市朝阳区科技园B区12号楼</textarea>
+                                </div>
+                                <div class="flex justify-end">
+                                    <button type="button" class="btn btn-primary">
+                                        <i class="fa fa-save"></i>
+                                        <span>保存设置</span>
+                                    </button>
+                                </div>
+                            </form>
+                        </div>
+                        
+                        <div class="card">
+                            <h3 class="font-bold text-lg mb-4">用户管理</h3>
+                            <div class="overflow-x-auto">
+                                <table class="min-w-full divide-y divide-gray-200">
+                                    <thead>
+                                        <tr>
+                                            <th class="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">用户名</th>
+                                            <th class="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">邮箱</th>
+                                            <th class="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">角色</th>
+                                            <th class="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">状态</th>
+                                            <th class="px-4 py-3 text-right text-xs font-medium text-gray-500 uppercase tracking-wider">操作</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody class="bg-white divide-y divide-gray-200">
+                                        <tr>
+                                            <td class="px-4 py-3 whitespace-nowrap">
+                                                <div class="flex items-center">
+                                                    <img src="https://picsum.photos/id/1005/32/32" alt="管理员" class="w-8 h-8 rounded-full mr-3">
+                                                    <span>管理员</span>
+                                                </div>
+                                            </td>
+                                            <td class="px-4 py-3 whitespace-nowrap">admin@example.com</td>
+                                            <td class="px-4 py-3 whitespace-nowrap">超级管理员</td>
+                                            <td class="px-4 py-3 whitespace-nowrap">
+                                                <span class="px-2 py-1 text-xs rounded-full bg-success/10 text-success">启用</span>
+                                            </td>
+                                            <td class="px-4 py-3 whitespace-nowrap text-right text-sm font-medium">
+                                                <button class="text-primary hover:text-primary/80 mr-3">编辑</button>
+                                                <button class="text-gray-500 cursor-not-allowed">禁用</button>
+                                            </td>
+                                        </tr>
+                                        <tr>
+                                            <td class="px-4 py-3 whitespace-nowrap">
+                                                <div class="flex items-center">
+                                                    <img src="https://picsum.photos/id/1012/32/32" alt="张三" class="w-8 h-8 rounded-full mr-3">
+                                                    <span>张三</span>
+                                                </div>
+                                            </td>
+                                            <td class="px-4 py-3 whitespace-nowrap">zhangsan@example.com</td>
+                                            <td class="px-4 py-3 whitespace-nowrap">仓库管理员</td>
+                                            <td class="px-4 py-3 whitespace-nowrap">
+                                                <span class="px-2 py-1 text-xs rounded-full bg-success/10 text-success">启用</span>
+                                            </td>
+                                            <td class="px-4 py-3 whitespace-nowrap text-right text-sm font-medium">
+                                                <button class="text-primary hover:text-primary/80 mr-3">编辑</button>
+                                                <button class="text-danger hover:text-danger/80">禁用</button>
+                                            </td>
+                                        </tr>
+                                        <tr>
+                                            <td class="px-4 py-3 whitespace-nowrap">
+                                                <div class="flex items-center">
+                                                    <img src="https://picsum.photos/id/1027/32/32" alt="李四" class="w-8 h-8 rounded-full mr-3">
+                                                    <span>李四</span>
+                                                </div>
+                                            </td>
+                                            <td class="px-4 py-3 whitespace-nowrap">lisi@example.com</td>
+                                            <td class="px-4 py-3 whitespace-nowrap">操作员</td>
+                                            <td class="px-4 py-3 whitespace-nowrap">
+                                                <span class="px-2 py-1 text-xs rounded-full bg-gray-100 text-gray-500">禁用</span>
+                                            </td>
+                                            <td class="px-4 py-3 whitespace-nowrap text-right text-sm font-medium">
+                                                <button class="text-primary hover:text-primary/80 mr-3">编辑</button>
+                                                <button class="text-success hover:text-success/80">启用</button>
+                                            </td>
+                                        </tr>
+                                    </tbody>
+                                </table>
+                            </div>
+                            <div class="mt-4 flex justify-end">
+                                <button class="btn btn-secondary">
+                                    <i class="fa fa-plus"></i>
+                                    <span>添加用户</span>
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <div class="space-y-6">
+                        <div class="card">
+                            <h3 class="font-bold text-lg mb-4">安全设置</h3>
+                            <div class="space-y-4">
+                                <div class="flex items-center justify-between">
+                                    <div>
+                                        <p class="font-medium">密码修改</p>
+                                        <p class="text-sm text-gray-500">定期更新密码以保证安全</p>
+                                    </div>
+                                    <button class="text-primary hover:text-primary/80">修改</button>
+                                </div>
+                                <div class="border-t pt-4">
+                                    <div class="flex items-center justify-between">
+                                        <div>
+                                            <p class="font-medium">双因素认证</p>
+                                            <p class="text-sm text-gray-500">增强账户安全性</p>
+                                        </div>
+                                        <label class="relative inline-flex items-center cursor-pointer">
+                                            <input type="checkbox" class="sr-only peer">
+                                            <div class="w-11 h-6 bg-gray-200 peer-focus:outline-none peer-focus:ring-2 peer-focus:ring-primary/50 rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-gray-300 after:border after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-primary"></div>
+                                        </label>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                        
+                        <div class="card">
+                            <h3 class="font-bold text-lg mb-4">数据管理</h3>
+                            <div class="space-y-4">
+                                <button class="btn btn-secondary w-full justify-center">
+                                    <i class="fa fa-download"></i>
+                                    <span>导出数据</span>
+                                </button>
+                                <button class="btn btn-secondary w-full justify-center">
+                                    <i class="fa fa-upload"></i>
+                                    <span>导入数据</span>
+                                </button>
+                                <button class="btn btn-danger w-full justify-center">
+                                    <i class="fa fa-trash"></i>
+                                    <span>清空日志</span>
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </main>
+    
+    <!-- 添加/编辑物品模态框 -->
+    <div id="item-modal" class="fixed inset-0 bg-black/50 z-50 flex items-center justify-center hidden">
+        <div class="bg-white rounded-xl shadow-lg w-full max-w-2xl max-h-[90vh] overflow-y-auto">
+            <div class="p-5 border-b flex justify-between items-center">
+                <h3 class="text-xl font-bold" id="item-modal-title">添加物品</h3>
+                <button id="close-item-modal" class="text-gray-500 hover:text-gray-700">
+                    <i class="fa fa-times text-xl"></i>
+                </button>
+            </div>
+            <div class="p-5">
+                <form id="item-form" class="space-y-4">
+                    <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                        <div>
+                            <label class="block text-sm font-medium text-gray-700 mb-1">物品名称 <span class="text-danger">*</span></label>
+                            <input type="text" id="item-name" class="input-field" required>
+                        </div>
+                        <div>
+                            <label class="block text-sm font-medium text-gray-700 mb-1">类别 <span class="text-danger">*</span></label>
+                            <select id="item-category" class="input-field" required>
+                                <option value="">请选择类别</option>
+                                <option value="1">IT设备</option>
+                                <option value="2">办公用品</option>
+                                <option value="3">家具</option>
+                                <option value="4">其他</option>
+                            </select>
+                        </div>
+                        <div>
+                            <label class="block text-sm font-medium text-gray-700 mb-1">数量 <span class="text-danger">*</span></label>
+                            <input type="number" id="item-quantity" class="input-field" min="0" required>
+                        </div>
+                        <div>
+                            <label class="block text-sm font-medium text-gray-700 mb-1">存放位置 <span class="text-danger">*</span></label>
+                            <select id="item-location" class="input-field" required>
+                                <option value="">请选择位置</option>
+                                <option value="1">A区-货架1</option>
+                                <option value="2">A区-货架2</option>
+                                <option value="3">B区-货架1</option>
+                                <option value="4">B区-货架2</option>
+                            </select>
+                        </div>
+                        <div>
+                            <label class="block text-sm font-medium text-gray-700 mb-1">单价 (¥) <span class="text-danger">*</span></label>
+                            <input type="number" id="item-price" class="input-field" min="0" step="0.01" required>
+                        </div>
+                        <div>
+                            <label class="block text-sm font-medium text-gray-700 mb-1">单位</label>
+                            <input type="text" id="item-unit" class="input-field" placeholder="个、台、箱等">
+                        </div>
+                    </div>
+                    <div>
+                        <label class="block text-sm font-medium text-gray-700 mb-1">物品描述</label>
+                        <textarea id="item-description" class="input-field h-20" rows="3"></textarea>
+                    </div>
+                    <div>
+                        <label class="block text-sm font-medium text-gray-700 mb-1">物品图片</label>
+                        <div class="mt-1 flex justify-center px-6 pt-5 pb-6 border-2 border-gray-300 border-dashed rounded-lg">
+                            <div class="space-y-1 text-center">
+                                <i class="fa fa-cloud-upload text-3xl text-gray-400"></i>
+                                <div class="flex text-sm text-gray-600">
+                                    <label for="file-upload" class="relative cursor-pointer bg-white rounded-md font-medium text-primary hover:text-primary/80">
+                                        <span>上传图片</span>
+                                        <input id="file-upload" name="file-upload" type="file" class="sr-only">
+                                    </label>
+                                    <p class="pl-1">或拖放</p>
+                                </div>
+                                <p class="text-xs text-gray-500">支持 PNG, JPG, GIF 格式</p>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="flex justify-end gap-3">
+                        <button type="button" id="cancel-item-btn" class="btn btn-secondary">取消</button>
+                        <button type="button" id="save-item-btn" class="btn btn-primary">保存</button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+    
+    <!-- 添加/编辑类别模态框 -->
+    <div id="category-modal" class="fixed inset-0 bg-black/50 z-50 flex items-center justify-center hidden">
+        <div class="bg-white rounded-xl shadow-lg w-full max-w-md">
+            <div class="p-5 border-b flex justify-between items-center">
+                <h3 class="text-xl font-bold" id="category-modal-title">添加类别</h3>
+                <button id="close-category-modal" class="text-gray-500 hover:text-gray-700">
+                    <i class="fa fa-times text-xl"></i>
+                </button>
+            </div>
+            <div class="p-5">
+                <form id="category-form" class="space-y-4">
+                    <div>
+                        <label class="block text-sm font-medium text-gray-700 mb-1">类别名称 <span class="text-danger">*</span></label>
+                        <input type="text" id="category-name" class="input-field" required>
+                    </div>
+                    <div>
+                        <label class="block text-sm font-medium text-gray-700 mb-1">类别描述</label>
+                        <textarea id="category-description" class="input-field h-20" rows="3"></textarea>
+                    </div>
+                    <div>
+                        <label class="block text-sm font-medium text-gray-700 mb-1">类别颜色</label>
+                        <div class="flex items-center gap-3">
+                            <input type="color" id="category-color" class="w-10 h-10 p-0 border-0 rounded" value="#165DFF">
+                            <input type="text" id="category-color-text" class="input-field" value="#165DFF">
+                        </div>
+                    </div>
+                    <div class="flex justify-end gap-3">
+                        <button type="button" id="cancel-category-btn" class="btn btn-secondary">取消</button>
+                        <button type="button" id="save-category-btn" class="btn btn-primary">保存</button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+    
+    <!-- 添加/编辑位置模态框 -->
+    <div id="location-modal" class="fixed inset-0 bg-black/50 z-50 flex items-center justify-center hidden">
+        <div class="bg-white rounded-xl shadow-lg w-full max-w-md">
+            <div class="p-5 border-b flex justify-between items-center">
+                <h3 class="text-xl font-bold" id="location-modal-title">添加位置</h3>
+                <button id="close-location-modal" class="text-gray-500 hover:text-gray-700">
+                    <i class="fa fa-times text-xl"></i>
+                </button>
+            </div>
+            <div class="p-5">
+                <form id="location-form" class="space-y-4">
+                    <div>
+                        <label class="block text-sm font-medium text-gray-700 mb-1">位置名称 <span class="text-danger">*</span></label>
+                        <input type="text" id="location-name" class="input-field" placeholder="例如：A区-货架1" required>
+                    </div>
+                    <div>
+                        <label class="block text-sm font-medium text-gray-700 mb-1">区域</label>
+                        <input type="text" id="location-area" class="input-field" placeholder="例如：A区、B区">
+                    </div>
+                    <div>
+                        <label class="block text-sm font-medium text-gray-700 mb-1">描述</label>
+                        <textarea id="location-description" class="input-field h-20" rows="3"></textarea>
+                    </div>
+                    <div>
+                        <label class="block text-sm font-medium text-gray-700 mb-1">状态</label>
+                        <select id="location-status" class="input-field">
+                            <option value="active">启用</option>
+                            <option value="inactive">禁用</option>
+                        </select>
+                    </div>
+                    <div class="flex justify-end gap-3">
+                        <button type="button" id="cancel-location-btn" class="btn btn-secondary">取消</button>
+                        <button type="button" id="save-location-btn" class="btn btn-primary">保存</button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+    
+    <!-- 新增出入库记录模态框 -->
+    <div id="transaction-modal" class="fixed inset-0 bg-black/50 z-50 flex items-center justify-center hidden">
+        <div class="bg-white rounded-xl shadow-lg w-full max-w-2xl">
+            <div class="p-5 border-b flex justify-between items-center">
+                <h3 class="text-xl font-bold">新增出入库记录</h3>
+                <button id="close-transaction-modal" class="text-gray-500 hover:text-gray-700">
+                    <i class="fa fa-times text-xl"></i>
+                </button>
+            </div>
+            <div class="p-5">
+                <form id="transaction-form" class="space-y-4">
+                    <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                        <div>
+                            <label class="block text-sm font-medium text-gray-700 mb-1">物品 <span class="text-danger">*</span></label>
+                            <select id="transaction-item" class="input-field" required>
+                                <option value="">请选择物品</option>
+                                <option value="1">笔记本电脑</option>
+                                <option value="2">办公椅</option>
+                                <option value="3">A4纸</option>
+                                <option value="4">打印机</option>
+                            </select>
+                        </div>
+                        <div>
+                            <label class="block text-sm font-medium text-gray-700 mb-1">类型 <span class="text-danger">*</span></label>
+                            <select id="transaction-type" class="input-field" required>
+                                <option value="in">入库</option>
+                                <option value="out">出库</option>
+                            </select>
+                        </div>
+                        <div>
+                            <label class="block text-sm font-medium text-gray-700 mb-1">数量 <span class="text-danger">*</span></label>
+                            <input type="number" id="transaction-quantity" class="input-field" min="1" required>
+                        </div>
+                        <div>
+                            <label class="block text-sm font-medium text-gray-700 mb-1">位置 <span class="text-danger">*</span></label>
+                            <select id="transaction-location" class="input-field" required>
+                                <option value="">请选择位置</option>
+                                <option value="1">A区-货架1</option>
+                                <option value="2">A区-货架2</option>
+                                <option value="3">B区-货架1</option>
+                                <option value="4">B区-货架2</option>
+                            </select>
+                        </div>
+                        <div>
+                            <label class="block text-sm font-medium text-gray-700 mb-1">操作人 <span class="text-danger">*</span></label>
+                            <input type="text" id="transaction-operator" class="input-field" value="管理员" required>
+                        </div>
+                        <div>
+                            <label class="block text-sm font-medium text-gray-700 mb-1">日期 <span class="text-danger">*</span></label>
+                            <input type="date" id="transaction-date" class="input-field" required>
+                        </div>
+                    </div>
+                    <div>
+                        <label class="block text-sm font-medium text-gray-700 mb-1">备注</label>
+                        <textarea id="transaction-notes" class="input-field h-20" rows="3"></textarea>
+                    </div>
+                    <div class="flex justify-end gap-3">
+                        <button type="button" id="cancel-transaction-btn" class="btn btn-secondary">取消</button>
+                        <button type="button" id="save-transaction-btn" class="btn btn-primary">保存</button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+    
+    <!-- 确认对话框 -->
+    <div id="confirm-modal" class="fixed inset-0 bg-black/50 z-50 flex items-center justify-center hidden">
+        <div class="bg-white rounded-xl shadow-lg w-full max-w-md p-5">
+            <h3 class="text-xl font-bold mb-3" id="confirm-title">确认删除</h3>
+            <p class="text-gray-600 mb-5" id="confirm-message">您确定要删除这个项目吗？此操作无法撤销。</p>
+            <div class="flex justify-end gap-3">
+                <button id="cancel-confirm-btn" class="btn btn-secondary">取消</button>
+                <button id="confirm-action-btn" class="btn btn-danger">确认</button>
+            </div>
+        </div>
+    </div>
+    
+    <script>
+        // 模拟数据
+        const itemsData = [
+            { id: 1, name: '笔记本电脑', category: 'IT设备', quantity: 24, location: 'A区-货架1', price: 5999, status: 'normal' },
+            { id: 2, name: '台式电脑', category: 'IT设备', quantity: 18, location: 'A区-货架1', price: 4599, status: 'normal' },
+            { id: 3, name: '打印机', category: 'IT设备', quantity: 6, location: 'A区-货架2', price: 1299, status: 'normal' },
+            { id: 4, name: '投影仪', category: 'IT设备', quantity: 3, location: 'A区-货架2', price: 3299, status: 'low' },
+            { id: 5, name: 'A4纸', category: '办公用品', quantity: 45, location: 'B区-货架1', price: 25, status: 'normal' },
+            { id: 6, name: '笔记本', category: '办公用品', quantity: 120, location: 'B区-货架1', price: 8, status: 'normal' },
+            { id: 7, name: '签字笔', category: '办公用品', quantity: 86, location: 'B区-货架1', price: 3, status: 'normal' },
+            { id: 8, name: '文件夹', category: '办公用品', quantity: 32, location: 'B区-货架1', price: 5, status: 'low' },
+            { id: 9, name: '办公椅', category: '家具', quantity: 15, location: 'B区-货架2', price: 399, status: 'normal' },
+            { id: 10, name: '办公桌', category: '家具', quantity: 8, location: 'B区-货架2', price: 799, status: 'low' }
+        ];
+        
+        const categoriesData = [
+            { id: 1, name: 'IT设备', description: '计算机、打印机等电子设备', color: '#165DFF', itemCount: 42 },
+            { id: 2, name: '办公用品', description: '纸张、笔、文件夹等办公耗材', color: '#36CFC9', itemCount: 283 },
+            { id: 3, name: '家具', description: '桌椅、柜子等办公家具', color: '#FAAD14', itemCount: 23 },
+            { id: 4, name: '其他', description: '未分类物品', color: '#722ED1', itemCount: 15 }
+        ];
+        
+        const locationsData = [
+            { id: 1, name: 'A区-货架1', area: 'A区', itemCount: 42, status: 'active' },
+            { id: 2, name: 'A区-货架2', area: 'A区', itemCount: 36, status: 'active' },
+            { id: 3, name: 'B区-货架1', area: 'B区', itemCount: 256, status: 'active' },
+            { id: 4, name: 'B区-货架2', area: 'B区', itemCount: 48, status: 'active' },
+            { id: 5, name: 'C区-货架1', area: 'C区', itemCount: 0, status: 'inactive' }
+        ];
+        
+        const transactionsData = [
+            { id: 1, item: '笔记本电脑', type: 'in', quantity: 5, location: 'A区-货架1', operator: '张三', notes: '月度采购', date: '2023-06-15 09:32' },
+            { id: 2, item: '办公椅', type: 'out', quantity: 2, location: 'B区-货架2', operator: '李四', notes: '市场部领用', date: '2023-06-14 15:47' },
+            { id: 3, item: 'A4纸', type: 'in', quantity: '10箱', location: 'B区-货架1', operator: '王五', notes: '季度采购', date: '2023-06-12 11:23' },
+            { id: 4, item: '打印机', type: 'out', quantity: 1, location: 'A区-货架2', operator: '赵六', notes: '财务部更换', date: '2023-06-11 16:05' },
+            { id: 5, item: '签字笔', type: 'in', quantity: 50, location: 'B区-货架1', operator: '张三', notes: '补充库存', date: '2023-06-10 10:18' },
+            { id: 6, item: '办公桌', type: 'out', quantity: 3, location: 'B区-货架2', operator: '李四', notes: '新员工入职', date: '2023-06-09 14:52' },
+            { id: 7, item: '投影仪', type: 'in', quantity: 2, location: 'A区-货架2', operator: '王五', notes: '会议室新增', date: '2023-06-08 09:15' },
+            { id: 8, item: '文件夹', type: 'out', quantity: 10, location: 'B区-货架1', operator: '赵六', notes: '各部门领用', date: '2023-06-07 16:30' },
+            { id: 9, item: '台式电脑', type: 'in', quantity: 8, location: 'A区-货架1', operator: '张三', notes: '技术部更新', date: '2023-06-06 11:45' },
+            { id: 10, item: '笔记本', type: 'out', quantity: 30, location: 'B区-货架1', operator: '李四', notes: '月度领用', date: '2023-06-05 15:20' }
+        ];
+        
+        // DOM元素加载完成后执行
+        document.addEventListener('DOMContentLoaded', function() {
+            // 初始化图表
+            initCharts();
+            
+            // 加载数据
+            loadItemsData();
+            loadCategoriesData();
+            loadLocationsData();
+            loadTransactionsData();
+            
+            // 设置当前日期为交易日期默认值
+            const today = new Date().toISOString().split('T')[0];
+            document.getElementById('transaction-date').value = today;
+            
+            // 侧边栏切换
+            document.getElementById('sidebar-toggle').addEventListener('click', function() {
+                const sidebar = document.getElementById('sidebar');
+                sidebar.classList.toggle('-translate-x-full');
+            });
+            
+            // 导航菜单切换
+            document.querySelectorAll('.sidebar-item').forEach(item => {
+                item.addEventListener('click', function(e) {
+                    e.preventDefault();
+                    
+                    // 更新活跃状态
+                    document.querySelectorAll('.sidebar-item').forEach(navItem => {
+                        navItem.classList.remove('active');
+                    });
+                    this.classList.add('active');
+                    
+                    // 显示对应的内容视图
+                    const targetView = this.getAttribute('data-target');
+                    document.querySelectorAll('.content-view').forEach(view => {
+                        view.classList.add('hidden');
+                    });
+                    document.getElementById(targetView).classList.remove('hidden');
+                    
+                    // 在移动设备上点击导航后隐藏侧边栏
+                    if (window.innerWidth < 1024) {
+                        document.getElementById('sidebar').classList.add('-translate-x-full');
+                    }
+                });
+            });
+            
+            // 模态框相关事件
+            setupModalEvents();
+            
+            // 颜色选择器同步
+            const colorInput = document.getElementById('category-color');
+            const colorTextInput = document.getElementById('category-color-text');
+            
+            colorInput.addEventListener('input', function() {
+                colorTextInput.value = this.value;
+            });
+            
+            colorTextInput.addEventListener('input', function() {
+                if (/^#[0-9A-F]{6}$/i.test(this.value)) {
+                    colorInput.value = this.value;
+                }
+            });
+        });
+        
+        // 初始化图表
+        function initCharts() {
+            // 库存趋势图
+            const inventoryCtx = document.getElementById('inventory-chart').getContext('2d');
+            new Chart(inventoryCtx, {
+                type: 'line',
+                data: {
+                    labels: ['1月', '2月', '3月', '4月', '5月', '6月'],
+                    datasets: [
+                        {
+                            label: 'IT设备',
+                            data: [32, 36, 34, 38, 40, 42],
+                            borderColor: '#165DFF',
+                            backgroundColor: 'rgba(22, 93, 255, 0.1)',
+                            tension: 0.3,
+                            fill: true
+                        },
+                        {
+                            label: '办公用品',
+                            data: [210, 225, 240, 255, 270, 283],
+                            borderColor: '#36CFC9',
+                            backgroundColor: 'rgba(54, 207, 201, 0.1)',
+                            tension: 0.3,
+                            fill: true
+                        },
+                        {
+                            label: '家具',
+                            data: [15, 18, 20, 21, 22, 23],
+                            borderColor: '#FAAD14',
+                            backgroundColor: 'rgba(250, 173, 20, 0.1)',
+                            tension: 0.3,
+                            fill: true
+                        }
+                    ]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: {
+                        legend: {
+                            position: 'top',
+                        }
+                    },
+                    scales: {
+                        y: {
+                            beginAtZero: true
+                        }
+                    }
+                }
+            });
+            
+            // 类别占比图
+            const categoriesCtx = document.getElementById('categories-chart').getContext('2d');
+            new Chart(categoriesCtx, {
+                type: 'doughnut',
+                data: {
+                    labels: ['IT设备', '办公用品', '家具', '其他'],
+                    datasets: [{
+                        data: [42, 283, 23, 15],
+                        backgroundColor: [
+                            '#165DFF',
+                            '#36CFC9',
+                            '#FAAD14',
+                            '#722ED1'
+                        ],
+                        borderWidth: 0
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: {
+                        legend: {
+                            position: 'bottom',
+                        }
+                    },
+                    cutout: '70%'
+                }
+            });
+        }
+        
+        // 加载物品数据
+        function loadItemsData() {
+            const tableBody = document.getElementById('items-table-body');
+            tableBody.innerHTML = '';
+            
+            itemsData.forEach(item => {
+                let statusClass = 'bg-success/10 text-success';
+                let statusText = '充足';
+                
+                if (item.status === 'low') {
+                    statusClass = 'bg-warning/10 text-warning';
+                    statusText = '不足';
+                } else if (item.status === 'out') {
+                    statusClass = 'bg-danger/10 text-danger';
+                    statusText = '缺货';
+                }
+                
+                const row = document.createElement('tr');
+                row.innerHTML = `
+                    <td class="px-4 py-3 whitespace-nowrap">
+                        <div class="flex items-center">
+                            <img src="https://picsum.photos/id/${item.id + 50}/32/32" alt="${item.name}" class="w-8 h-8 rounded mr-3">
+                            <div>
+                                <p class="font-medium">${item.name}</p>
+                                <p class="text-xs text-gray-500">ID: ${item.id}</p>
+                            </div>
+                        </div>
+                    </td>
+                    <td class="px-4 py-3 whitespace-nowrap">${item.category}</td>
+                    <td class="px-4 py-3 whitespace-nowrap">${item.quantity}</td>
+                    <td class="px-4 py-3 whitespace-nowrap">${item.location}</td>
+                    <td class="px-4 py-3 whitespace-nowrap">¥${item.price}</td>
+                    <td class="px-4 py-3 whitespace-nowrap">
+                        <span class="px-2 py-1 text-xs rounded-full ${statusClass}">${statusText}</span>
+                    </td>
+                    <td class="px-4 py-3 whitespace-nowrap text-right text-sm font-medium">
+                        <button class="text-primary hover:text-primary/80 mr-3 edit-item" data-id="${item.id}">编辑</button>
+                        <button class="text-danger hover:text-danger/80 delete-item" data-id="${item.id}" data-name="${item.name}">删除</button>
+                    </td>
+                `;
+                tableBody.appendChild(row);
+            });
+            
+            // 添加编辑和删除事件
+            document.querySelectorAll('.edit-item').forEach(btn => {
+                btn.addEventListener('click', function() {
+                    const itemId = parseInt(this.getAttribute('data-id'));
+                    openEditItemModal(itemId);
+                });
+            });
+            
+            document.querySelectorAll('.delete-item').forEach(btn => {
+                btn.addEventListener('click', function() {
+                    const itemId = parseInt(this.getAttribute('data-id'));
+                    const itemName = this.getAttribute('data-name');
+                    openConfirmModal('删除物品', `您确定要删除物品"${itemName}"吗？此操作将同时删除相关的出入库记录。`, function() {
+                        deleteItem(itemId);
+                    });
+                });
+            });
+        }
+        
+        // 加载类别数据
+        function loadCategoriesData() {
+            const grid = document.getElementById('categories-grid');
+            grid.innerHTML = '';
+            
+            categoriesData.forEach(category => {
+                const card = document.createElement('div');
+                card.className = 'card';
+                card.innerHTML = `
+                    <div class="flex justify-between items-start mb-4">
+                        <h3 class="font-bold text-lg">${category.name}</h3>
+                        <div class="w-4 h-4 rounded-full" style="background-color: ${category.color}"></div>
+                    </div>
+                    <p class="text-gray-600 text-sm mb-3">${category.description}</p>
+                    <div class="flex items-center text-sm text-gray-500 mb-4">
+                        <i class="fa fa-box mr-1"></i>
+                        <span>${category.itemCount} 个物品</span>
+                    </div>
+                    <div class="flex justify-end gap-2">
+                        <button class="text-gray-500 hover:text-gray-700 p-1 edit-category" data-id="${category.id}">
+                            <i class="fa fa-edit"></i>
+                        </button>
+                        <button class="text-gray-500 hover:text-gray-700 p-1 delete-category" data-id="${category.id}" data-name="${category.name}">
+                            <i class="fa fa-trash"></i>
+                        </button>
+                    </div>
+                `;
+                grid.appendChild(card);
+            });
+            
+            // 添加编辑和删除事件
+            document.querySelectorAll('.edit-category').forEach(btn => {
+                btn.addEventListener('click', function() {
+                    const categoryId = parseInt(this.getAttribute('data-id'));
+                    openEditCategoryModal(categoryId);
+                });
+            });
+            
+            document.querySelectorAll('.delete-category').forEach(btn => {
+                btn.addEventListener('click', function() {
+                    const categoryId = parseInt(this.getAttribute('data-id'));
+                    const categoryName = this.getAttribute('data-name');
+                    openConfirmModal('删除类别', `您确定要删除类别"${categoryName}"吗？该类别下的所有物品将被移动到"其他"类别。`, function() {
+                        deleteCategory(categoryId);
+                    });
+                });
+            });
+        }
+        
+        // 加载位置数据
+        function loadLocationsData() {
+            const tableBody = document.getElementById('locations-table-body');
+            tableBody.innerHTML = '';
+            
+            locationsData.forEach(location => {
+                let statusClass = 'bg-success/10 text-success';
+                let statusText = '启用';
+                
+                if (location.status === 'inactive') {
+                    statusClass = 'bg-gray-100 text-gray-500';
+                    statusText = '禁用';
+                }
+                
+                const row = document.createElement('tr');
+                row.innerHTML = `
+                    <td class="px-4 py-3 whitespace-nowrap">${location.name}</td>
+                    <td class="px-4 py-3 whitespace-nowrap">${location.area}</td>
+                    <td class="px-4 py-3 whitespace-nowrap">${location.itemCount}</td>
+                    <td class="px-4 py-3 whitespace-nowrap">
+                        <span class="px-2 py-1 text-xs rounded-full ${statusClass}">${statusText}</span>
+                    </td>
+                    <td class="px-4 py-3 whitespace-nowrap text-right text-sm font-medium">
+                        <button class="text-primary hover:text-primary/80 mr-3 edit-location" data-id="${location.id}">编辑</button>
+                        <button class="text-danger hover:text-danger/80 delete-location" data-id="${location.id}" data-name="${location.name}">删除</button>
+                    </td>
+                `;
+                tableBody.appendChild(row);
+            });
+            
+            // 添加编辑和删除事件
+            document.querySelectorAll('.edit-location').forEach(btn => {
+                btn.addEventListener('click', function() {
+                    const locationId = parseInt(this.getAttribute('data-id'));
+                    openEditLocationModal(locationId);
+                });
+            });
+            
+            document.querySelectorAll('.delete-location').forEach(btn => {
+                btn.addEventListener('click', function() {
+                    const locationId = parseInt(this.getAttribute('data-id'));
+                    const locationName = this.getAttribute('data-name');
+                    openConfirmModal('删除位置', `您确定要删除位置"${locationName}"吗？该位置下的所有物品需要先移走。`, function() {
+                        deleteLocation(locationId);
+                    });
+                });
+            });
+        }
+        
+        // 加载交易数据
+        function loadTransactionsData() {
+            const tableBody = document.getElementById('transactions-table-body');
+            tableBody.innerHTML = '';
+            
+            transactionsData.forEach(transaction => {
+                let typeClass = 'bg-success/10 text-success';
+                let typeText = '入库';
+                
+                if (transaction.type === 'out') {
+                    typeClass = 'bg-danger/10 text-danger';
+                    typeText = '出库';
+                }
+                
+                const row = document.createElement('tr');
+                row.innerHTML = `
+                    <td class="px-4 py-3 whitespace-nowrap">
+                        <div class="flex items-center">
+                            <img src="https://picsum.photos/id/${transaction.id + 100}/32/32" alt="${transaction.item}" class="w-8 h-8 rounded mr-3">
+                            <span>${transaction.item}</span>
+                        </div>
+                    </td>
+                    <td class="px-4 py-3 whitespace-nowrap">
+                        <span class="px-2 py-1 text-xs rounded-full ${typeClass}">${typeText}</span>
+                    </td>
+                    <td class="px-4 py-3 whitespace-nowrap">${transaction.quantity}</td>
+                    <td class="px-4 py-3 whitespace-nowrap">${transaction.location}</td>
+                    <td class="px-4 py-3 whitespace-nowrap">${transaction.operator}</td>
+                    <td class="px-4 py-3 whitespace-nowrap max-w-xs truncate">${transaction.notes}</td>
+                    <td class="px-4 py-3 whitespace-nowrap">${transaction.date}</td>
+                    <td class="px-4 py-3 whitespace-nowrap text-right text-sm font-medium">
+                        <button class="text-primary hover:text-primary/80 mr-3 edit-transaction" data-id="${transaction.id}">编辑</button>
+                        <button class="text-danger hover:text-danger/80 delete-transaction" data-id="${transaction.id}">删除</button>
+                    </td>
+                `;
+                tableBody.appendChild(row);
+            });
+            
+            // 添加编辑和删除事件
+            document.querySelectorAll('.edit-transaction').forEach(btn => {
+                btn.addEventListener('click', function() {
+                    const transactionId = parseInt(this.getAttribute('data-id'));
+                    openEditTransactionModal(transactionId);
+                });
+            });
+            
+            document.querySelectorAll('.delete-transaction').forEach(btn => {
+                btn.addEventListener('click', function() {
+                    const transactionId = parseInt(this.getAttribute('data-id'));
+                    openConfirmModal('删除记录', '您确定要删除这条出入库记录吗？此操作将影响物品的库存数量。', function() {
+                        deleteTransaction(transactionId);
+                    });
+                });
+            });
+        }
+        
+        // 设置模态框事件
+        function setupModalEvents() {
+            // 物品模态框
+            document.getElementById('add-item-btn').addEventListener('click', openAddItemModal);
+            document.getElementById('close-item-modal').addEventListener('click', closeItemModal);
+            document.getElementById('cancel-item-btn').addEventListener('click', closeItemModal);
+            document.getElementById('save-item-btn').addEventListener('click', saveItem);
+            
+            // 类别模态框
+            document.getElementById('add-category-btn').addEventListener('click', openAddCategoryModal);
+            document.getElementById('close-category-modal').addEventListener('click', closeCategoryModal);
+            document.getElementById('cancel-category-btn').addEventListener('click', closeCategoryModal);
+            document.getElementById('save-category-btn').addEventListener('click', saveCategory);
+            
+            // 位置模态框
+            document.getElementById('add-location-btn').addEventListener('click', openAddLocationModal);
+            document.getElementById('close-location-modal').addEventListener('click', closeLocationModal);
+            document.getElementById('cancel-location-btn').addEventListener('click', closeLocationModal);
+            document.getElementById('save-location-btn').addEventListener('click', saveLocation);
+            
+            // 交易模态框
+            document.getElementById('new-transaction-btn').addEventListener('click', openAddTransactionModal);
+            document.getElementById('close-transaction-modal').addEventListener('click', closeTransactionModal);
+            document.getElementById('cancel-transaction-btn').addEventListener('click', closeTransactionModal);
+            document.getElementById('save-transaction-btn').addEventListener('click', saveTransaction);
+            
+            // 确认模态框
+            document.getElementById('cancel-confirm-btn').addEventListener('click', closeConfirmModal);
+        }
+        
+        // 物品模态框操作
+        function openAddItemModal() {
+            document.getElementById('item-modal-title').textContent = '添加物品';
+            document.getElementById('item-form').reset();
+            document.getElementById('item-modal').classList.remove('hidden');
+            // 清除可能存在的编辑ID
+            document.getElementById('item-form').removeAttribute('data-edit-id');
+        }
+        
+        function openEditItemModal(id) {
+            const item = itemsData.find(item => item.id === id);
+            if (item) {
+                document.getElementById('item-modal-title').textContent = '编辑物品';
+                document.getElementById('item-name').value = item.name;
+                document.getElementById('item-category').value = categoriesData.find(c => c.name === item.category).id;
+                document.getElementById('item-quantity').value = item.quantity;
+                document.getElementById('item-location').value = locationsData.find(l => l.name === item.location).id;
+                document.getElementById('item-price').value = item.price;
+                document.getElementById('item-modal').classList.remove('hidden');
+                // 设置编辑ID
+                document.getElementById('item-form').setAttribute('data-edit-id', id);
+            }
+        }
+        
+        function closeItemModal() {
+            document.getElementById('item-modal').classList.add('hidden');
+        }
+        
+        function saveItem() {
+            const editId = document.getElementById('item-form').getAttribute('data-edit-id');
+            const itemData = {
+                name: document.getElementById('item-name').value,
+                category: categoriesData.find(c => c.id === parseInt(document.getElementById('item-category').value)).name,
+                quantity: parseInt(document.getElementById('item-quantity').value),
+                location: locationsData.find(l => l.id === parseInt(document.getElementById('item-location').value)).name,
+                price: parseFloat(document.getElementById('item-price').value),
+                status: 'normal' // 默认状态
+            };
+            
+            if (editId) {
+                // 编辑现有物品
+                const index = itemsData.findIndex(item => item.id === parseInt(editId));
+                if (index !== -1) {
+                    itemsData[index] = { ...itemsData[index], ...itemData };
+                }
+            } else {
+                // 添加新物品
+                itemData.id = itemsData.length > 0 ? Math.max(...itemsData.map(item => item.id)) + 1 : 1;
+                itemsData.push(itemData);
+            }
+            
+            closeItemModal();
+            loadItemsData();
+            showNotification(editId ? '物品已更新' : '物品已添加', 'success');
+        }
+        
+        function deleteItem(id) {
+            const index = itemsData.findIndex(item => item.id === id);
+            if (index !== -1) {
+                itemsData.splice(index, 1);
+                loadItemsData();
+                showNotification('物品已删除', 'success');
+            }
+            closeConfirmModal();
+        }
+        
+        // 类别模态框操作
+        function openAddCategoryModal() {
+            document.getElementById('category-modal-title').textContent = '添加类别';
+            document.getElementById('category-form').reset();
+            document.getElementById('category-color').value = '#165DFF';
+            document.getElementById('category-color-text').value = '#165DFF';
+            document.getElementById('category-modal').classList.remove('hidden');
+            // 清除可能存在的编辑ID
+            document.getElementById('category-form').removeAttribute('data-edit-id');
+        }
+        
+        function openEditCategoryModal(id) {
+            const category = categoriesData.find(category => category.id === id);
+            if (category) {
+                document.getElementById('category-modal-title').textContent = '编辑类别';
+                document.getElementById('category-name').value = category.name;
+                document.getElementById('category-description').value = category.description;
+                document.getElementById('category-color').value = category.color;
+                document.getElementById('category-color-text').value = category.color;
+                document.getElementById('category-modal').classList.remove('hidden');
+                // 设置编辑ID
+                document.getElementById('category-form').setAttribute('data-edit-id', id);
+            }
+        }
+        
+        function closeCategoryModal() {
+            document.getElementById('category-modal').classList.add('hidden');
+        }
+        
+        function saveCategory() {
+            const editId = document.getElementById('category-form').getAttribute('data-edit-id');
+            const categoryData = {
+                name: document.getElementById('category-name').value,
+                description: document.getElementById('category-description').value,
+                color: document.getElementById('category-color').value,
+                itemCount: 0 // 新类别默认物品数量为0
+            };
+            
+            if (editId) {
+                // 编辑现有类别
+                const index = categoriesData.findIndex(category => category.id === parseInt(editId));
+                if (index !== -1) {
+                    // 保留物品数量
+                    categoryData.itemCount = categoriesData[index].itemCount;
+                    categoriesData[index] = { ...categoriesData[index], ...categoryData };
+                }
+            } else {
+                // 添加新类别
+                categoryData.id = categoriesData.length > 0 ? Math.max(...categoriesData.map(cat => cat.id)) + 1 : 1;
+                categoriesData.push(categoryData);
+            }
+            
+            closeCategoryModal();
+            loadCategoriesData();
+            showNotification(editId ? '类别已更新' : '类别已添加', 'success');
+        }
+        
+        function deleteCategory(id) {
+            const index = categoriesData.findIndex(category => category.id === id);
+            if (index !== -1) {
+                const categoryName = categoriesData[index].name;
+                categoriesData.splice(index, 1);
+                
+                // 将该类别下的物品移动到"其他"类别
+                const otherCategory = categoriesData.find(cat => cat.name === '其他');
+                if (otherCategory) {
+                    itemsData.forEach(item => {
+                        if (item.category === categoryName) {
+                            item.category = '其他';
+                        }
+                    });
+                }
+                
+                loadCategoriesData();
+                loadItemsData();
+                showNotification('类别已删除', 'success');
+            }
+            closeConfirmModal();
+        }
+        
+        // 位置模态框操作
+        function openAddLocationModal() {
+            document.getElementById('location-modal-title').textContent = '添加位置';
+            document.getElementById('location-form').reset();
+            document.getElementById('location-status').value = 'active';
+            document.getElementById('location-modal').classList.remove('hidden');
+            // 清除可能存在的编辑ID
+            document.getElementById('location-form').removeAttribute('data-edit-id');
+        }
+        
+        function openEditLocationModal(id) {
+            const location = locationsData.find(location => location.id === id);
+            if (location) {
+                document.getElementById('location-modal-title').textContent = '编辑位置';
+                document.getElementById('location-name').value = location.name;
+                document.getElementById('location-area').value = location.area;
+                document.getElementById('location-description').value = location.description || '';
+                document.getElementById('location-status').value = location.status;
+                document.getElementById('location-modal').classList.remove('hidden');
+                // 设置编辑ID
+                document.getElementById('location-form').setAttribute('data-edit-id', id);
+            }
+        }
+        
+        function closeLocationModal() {
+            document.getElementById('location-modal').classList.add('hidden');
+        }
+        
+        function saveLocation() {
+            const editId = document.getElementById('location-form').getAttribute('data-edit-id');
+            const locationData = {
+                name: document.getElementById('location-name').value,
+                area: document.getElementById('location-area').value,
+                description: document.getElementById('location-description').value,
+                status: document.getElementById('location-status').value,
+                itemCount: 0 // 新位置默认物品数量为0
+            };
+            
+            if (editId) {
+                // 编辑现有位置
+                const index = locationsData.findIndex(location => location.id === parseInt(editId));
+                if (index !== -1) {
+                    // 保留物品数量
+                    locationData.itemCount = locationsData[index].itemCount;
+                    locationsData[index] = { ...locationsData[index], ...locationData };
+                }
+            } else {
+                // 添加新位置
+                locationData.id = locationsData.length > 0 ? Math.max(...locationsData.map(loc => loc.id)) + 1 : 1;
+                locationsData.push(locationData);
+            }
+            
+            closeLocationModal();
+            loadLocationsData();
+            showNotification(editId ? '位置已更新' : '位置已添加', 'success');
+        }
+        
+        function deleteLocation(id) {
+            const index = locationsData.findIndex(location => location.id === id);
+            if (index !== -1) {
+                locationsData.splice(index, 1);
+                loadLocationsData();
+                showNotification('位置已删除', 'success');
+            }
+            closeConfirmModal();
+        }
+        
+        // 交易模态框操作
+        function openAddTransactionModal() {
+            document.getElementById('transaction-modal').classList.remove('hidden');
+            document.getElementById('transaction-form').reset();
+            document.getElementById('transaction-date').value = new Date().toISOString().split('T')[0];
+            document.getElementById('transaction-operator').value = '管理员';
+            // 清除可能存在的编辑ID
+            document.getElementById('transaction-form').removeAttribute('data-edit-id');
+        }
+        
+        function openEditTransactionModal(id) {
+            const transaction = transactionsData.find(t => t.id === id);
+            if (transaction) {
+                document.getElementById('transaction-item').value = itemsData.find(i => i.name === transaction.item).id;
+                document.getElementById('transaction-type').value = transaction.type;
+                document.getElementById('transaction-quantity').value = transaction.quantity;
+                document.getElementById('transaction-location').value = locationsData.find(l => l.name === transaction.location).id;
+                document.getElementById('transaction-operator').value = transaction.operator;
+                document.getElementById('transaction-notes').value = transaction.notes;
+                document.getElementById('transaction-date').value = transaction.date.split(' ')[0];
+                document.getElementById('transaction-modal').classList.remove('hidden');
+                // 设置编辑ID
+                document.getElementById('transaction-form').setAttribute('data-edit-id', id);
+            }
+        }
+        
+        function closeTransactionModal() {
+            document.getElementById('transaction-modal').classList.add('hidden');
+        }
+        
+        function saveTransaction() {
+            const editId = document.getElementById('transaction-form').getAttribute('data-edit-id');
+            const itemId = parseInt(document.getElementById('transaction-item').value);
+            const item = itemsData.find(i => i.id === itemId);
+            
+            const transactionData = {
+                item: item ? item.name : '',
+                type: document.getElementById('transaction-type').value,
+                quantity: document.getElementById('transaction-quantity').value,
+                location: locationsData.find(l => l.id === parseInt(document.getElementById('transaction-location').value)).name,
+                operator: document.getElementById('transaction-operator').value,
+                notes: document.getElementById('transaction-notes').value,
+                date: document.getElementById('transaction-date').value + ' ' + new Date().toTimeString().split(' ')[0].slice(0, 5)
+            };
+            
+            if (editId) {
+                // 编辑现有交易
+                const index = transactionsData.findIndex(t => t.id === parseInt(editId));
+                if (index !== -1) {
+                    transactionsData[index] = { ...transactionsData[index], ...transactionData };
+                }
+            } else {
+                // 添加新交易
+                transactionData.id = transactionsData.length > 0 ? Math.max(...transactionsData.map(t => t.id)) + 1 : 1;
+                transactionsData.unshift(transactionData); // 添加到开头
+                
+                // 更新物品数量
+                if (item) {
+                    const quantity = parseInt(transactionData.quantity);
+                    if (transactionData.type === 'in') {
+                        item.quantity += quantity;
+                    } else {
+                        item.quantity = Math.max(0, item.quantity - quantity);
+                        
+                        // 更新状态
+                        if (item.quantity === 0) {
+                            item.status = 'out';
+                        } else if (item.quantity < 5) { // 假设少于5为不足
+                            item.status = 'low';
+                        } else {
+                            item.status = 'normal';
+                        }
+                    }
+                }
+            }
+            
+            closeTransactionModal();
+            loadTransactionsData();
+            loadItemsData();
+            showNotification(editId ? '记录已更新' : '记录已添加', 'success');
+        }
+        
+        function deleteTransaction(id) {
+            const index = transactionsData.findIndex(t => t.id === id);
+            if (index !== -1) {
+                const transaction = transactionsData[index];
+                transactionsData.splice(index, 1);
+                
+                // 更新物品数量
+                const item = itemsData.find(i => i.name === transaction.item);
+                if (item) {
+                    const quantity = parseInt(transaction.quantity);
+                    if (transaction.type === 'in') {
+                        item.quantity = Math.max(0, item.quantity - quantity);
+                        
+                        // 更新状态
+                        if (item.quantity === 0) {
+                            item.status = 'out';
+                        } else if (item.quantity < 5) { // 假设少于5为不足
+                            item.status = 'low';
+                        } else {
+                            item.status = 'normal';
+                        }
+                    } else {
+                        item.quantity += quantity;
+                        item.status = 'normal';
+                    }
+                }
+                
+                loadTransactionsData();
+                loadItemsData();
+                showNotification('记录已删除', 'success');
+            }
+            closeConfirmModal();
+        }
+        
+        // 确认对话框操作
+        let confirmCallback = null;
+        
+        function openConfirmModal(title, message, callback) {
+            document.getElementById('confirm-title').textContent = title;
+            document.getElementById('confirm-message').textContent = message;
+            confirmCallback = callback;
+            document.getElementById('confirm-modal').classList.remove('hidden');
+        }
+        
+        function closeConfirmModal() {
+            document.getElementById('confirm-modal').classList.add('hidden');
+            confirmCallback = null;
+        }
+        
+        document.getElementById('confirm-action-btn').addEventListener('click', function() {
+            if (typeof confirmCallback === 'function') {
+                confirmCallback();
+            }
+        });
+        
+        // 显示通知
+        function showNotification(message, type = 'info') {
+            // 创建通知元素
+            const notification = document.createElement('div');
+            notification.className = `fixed top-4 right-4 px-4 py-3 rounded-lg shadow-lg flex items-center gap-3 z-50 transition-all duration-300 transform translate-x-full opacity-0`;
+            
+            let icon = 'fa-info-circle';
+            let bgColor = 'bg-info text-white';
+            
+            if (type === 'success') {
+                icon = 'fa-check-circle';
+                bgColor = 'bg-success text-white';
+            } else if (type === 'error') {
+                icon = 'fa-exclamation-circle';
+                bgColor = 'bg-danger text-white';
+            } else if (type === 'warning') {
+                icon = 'fa-exclamation-triangle';
+                bgColor = 'bg-warning text-white';
+            }
+            
+            notification.classList.add(...bgColor.split(' '));
+            notification.innerHTML = `
+                <i class="fa ${icon}"></i>
+                <span>${message}</span>
+                <button class="ml-2 text-white/80 hover:text-white">
+                    <i class="fa fa-times"></i>
+                </button>
+            `;
+            
+            // 添加到页面
+            document.body.appendChild(notification);
+            
+            // 显示通知
+            setTimeout(() => {
+                notification.classList.remove('translate-x-full', 'opacity-0');
+                notification.classList.add('translate-x-0', 'opacity-100');
+            }, 10);
+            
+            // 3秒后自动关闭
+            const timeout = setTimeout(() => {
+                closeNotification(notification);
+            }, 3000);
+            
+            // 点击关闭按钮
+            notification.querySelector('button').addEventListener('click', () => {
+                clearTimeout(timeout);
+                closeNotification(notification);
+            });
+        }
+        
+        function closeNotification(notification) {
+            notification.classList.remove('translate-x-0', 'opacity-100');
+            notification.classList.add('translate-x-full', 'opacity-0');
+            
+            setTimeout(() => {
+                document.body.removeChild(notification);
+            }, 300);
+        }
+    </script>
+</body>
+</html>
